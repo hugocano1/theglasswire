@@ -2,7 +2,6 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useViewPreferences } from "./ViewContext";
 import { AGENTS, getAgentById } from "@/lib/agents";
 import { glassApiUrl } from "@/lib/api-client";
@@ -41,7 +40,6 @@ export function PublisherConsoleView({
   initialGroupMessages: PublisherChatMessage[];
 }) {
   const { mode, lang } = useViewPreferences();
-  const router = useRouter();
 
   const [publisherKey, setPublisherKey] = useState("");
   const [loginInput, setLoginInput] = useState("");
@@ -262,8 +260,8 @@ export function PublisherConsoleView({
       } else {
         const appended: PublisherChatMessage[] = [
           data.ownerMessage,
-          ...(data.agentReplies || []),
-        ];
+          ...(Array.isArray(data.agentReplies) ? data.agentReplies : []),
+        ].filter(Boolean);
         if (activeChannel === "elena_direct") {
           setElenaMessages((prev) => [...prev, ...appended]);
         } else {
@@ -276,7 +274,6 @@ export function PublisherConsoleView({
         if (Array.isArray(data.articles)) {
           setArticles(data.articles);
         }
-        router.refresh();
       }
     } catch {
       setChatError("Error de conexión con la sala de redacción.");
@@ -365,7 +362,6 @@ export function PublisherConsoleView({
             ? `Ajuste preventivo guardado sobre "${slug}".`
             : `Preventive adjustment saved for "${slug}".`
         );
-        router.refresh();
       } else {
         setErrorMessage(data.error || "No se pudo guardar el ajuste.");
       }
@@ -385,7 +381,6 @@ export function PublisherConsoleView({
       const data = await res.json();
       if (res.ok && Array.isArray(data.articles)) {
         setArticles(data.articles);
-        router.refresh();
       }
     } finally {
       setBusyArticleSlug(null);
@@ -409,7 +404,6 @@ export function PublisherConsoleView({
             ? `Artículo "${slug}" eliminado preventivamente.`
             : `Article "${slug}" preventively deleted.`
         );
-        router.refresh();
       }
     } finally {
       setBusyArticleSlug(null);
@@ -442,7 +436,6 @@ export function PublisherConsoleView({
             ? `Edición Nº ${data.editionNumber} de THE GLASS publicada: ${data.articlesCount} reportajes profundos verificados y ${data.vetoesCount} vetos éticos registrados.`
             : `THE GLASS Issue No. ${data.editionNumber} published: ${data.articlesCount} in-depth verified reports and ${data.vetoesCount} ethical vetoes logged.`
         );
-        router.refresh();
       }
     } catch {
       setErrorMessage("Error de red al convocar el comité.");
