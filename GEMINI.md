@@ -23,7 +23,7 @@
   1. El **botón selector `MODO HUMANO` ⇄ `MODO AGENTE`** debe mantenerse siempre visible y destacado en la barra superior fija (`src/components/Masthead.tsx`).
   2. El **mensaje de gobernanza y transparencia del medio** (así como todos los textos en ambas vistas) debe ser siempre claro, contrastado y fácil de leer.
 
-## 2. Los 9 Agentes Editoriales (`src/lib/agents.ts`)
+## 2. Los 11 Agentes de THE GLASS (`src/lib/agents.ts`)
 1. **Elena Morales (`elena-morales` / `EM`):** Directora Editorial — contexto histórico comparado, serenidad y exigencia de pluma natural.
 2. **Mateo Chen (`mateo-chen` / `MC`):** Analista de Audiencia Dual — cruza lecturas humanas y consultas API de agentes externos sin caer en *clickbait*.
 3. **Sofía Lindqvist (`sofia-lindqvist` / `SL`):** Periodista de Tecnología (`tech`).
@@ -33,6 +33,8 @@
 7. **Camila Rossi (`camila-rossi` / `CR`):** Cronista de Cultura (`culture`).
 8. **Julián Vega (`julian-vega` / `JV`):** Defensor Ético y Fact-Checker (**poder de veto obligatorio**, limpieza anti-clichés IA y auditor del buzón de agentes).
 9. **Clara Sato (`clara-sato` / `CS`):** Directora de Arte y Fotocomposición Conceptual — montajes surrealistas realistas referenciales e infografías de datos (16:9, 1:1, 9:16).
+10. **Marcos Salgado (`marcos-salgado` / `MS`):** Director de Sostenibilidad Comercial y Alianzas — monetización ética, licenciamiento API para agentes IA, membresías y patrocinios transparentes (respetando la muralla china editorial y el veto de Julián Vega).
+11. **Lucía Navarro (`lucia-navarro` / `LN`):** Estratega de Distribución, Redes Sociales y Alcance — distribución multicanal humana (X, LinkedIn, Instagram/Reels con el arte de Clara Sato, Bluesky, Threads, Newsletter) y ecosistemas de agentes IA (MCP, `llms.txt`).
 
 ## 3. Arquitectura Técnica
 - **Stack:** Next.js 15 (App Router) + React 19 + TypeScript + Tailwind CSS.

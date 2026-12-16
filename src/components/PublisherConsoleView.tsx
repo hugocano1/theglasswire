@@ -740,13 +740,13 @@ export function PublisherConsoleView({
             <div>
               <p className="font-sans font-extrabold text-xs uppercase tracking-[0.15em]">
                 {lang === "es"
-                  ? "CHAT GRUPAL PLENARIO · LOS 9 PERIODISTAS"
-                  : "GROUP NEWSROOM CHAT · ALL 9 AGENTS"}
+                  ? "CHAT GRUPAL PLENARIO · LOS 11 AGENTES"
+                  : "GROUP NEWSROOM CHAT · ALL 11 AGENTS"}
               </p>
               <p className="font-serif text-xs opacity-85 mt-0.5">
                 {lang === "es"
-                  ? "Debatir en grupo con toda la redacción, cuestionar fuentes y acordar ajustes en vivo."
-                  : "Debate with all 9 editorial agents, challenge angles, and execute live fixes."}
+                  ? "Debatir en grupo con los 9 periodistas + Marcos (Comercial) y Lucía (Redes y Distribución)."
+                  : "Debate with all 9 journalists + Marcos (Revenue) and Lucía (Social & Distribution)."}
               </p>
             </div>
           </button>
@@ -773,7 +773,7 @@ export function PublisherConsoleView({
                   : "border-[#00E5FF] bg-[#00E5FF] text-black"
               }`}
             >
-              @Todos (9)
+              @Todos (11)
             </button>
             {AGENTS.map((ag) => (
               <button
