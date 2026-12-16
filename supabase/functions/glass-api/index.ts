@@ -6,7 +6,7 @@ import { GoogleGenAI } from "npm:@google/genai@1";
 const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
+    "authorization, x-client-info, apikey, content-type, x-publisher-key",
   "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
 };
 
@@ -948,6 +948,13 @@ Deno.serve(async (req: Request) => {
       }
 
       if (view === "publisher") {
+        const headerKey = req.headers.get("x-publisher-key");
+        if (!checkPublisherAuth(headerKey)) {
+          return jsonRes(
+            { error: "Acceso privado: se requiere Clave de Propietario (PUBLISHER_KEY)." },
+            401
+          );
+        }
         const [editions, directive, articles, elenaMessages, groupMessages] =
           await Promise.all([
             getEditionsFromDb(supabase),
@@ -957,6 +964,7 @@ Deno.serve(async (req: Request) => {
             getChatsFromDb(supabase, "newsroom_group"),
           ]);
         return jsonRes({
+          authenticated: true,
           editionNumber: editions[0]?.editionNumber ?? 1,
           directive,
           hasEnvGeminiKey: Boolean(Deno.env.get("GEMINI_API_KEY")),
@@ -1164,8 +1172,42 @@ Deno.serve(async (req: Request) => {
     }
 
     /* 7. SALA DE CHAT DEL PROPIETARIO (1:1 ELENA Y GRUPAL 9 PERIODISTAS) */
+    if (req.method === "POST" && subPath === "/publisher/bootstrap") {
+      const body = await req.json().catch(() => ({}));
+      if (!checkPublisherAuth(body?.publisherKey)) {
+        return jsonRes(
+          { error: "Clave de Propietario (PUBLISHER_KEY) inválida." },
+          401
+        );
+      }
+      const [editions, directive, articles, elenaMessages, groupMessages] =
+        await Promise.all([
+          getEditionsFromDb(supabase),
+          getDirectiveFromDb(supabase),
+          listArticlesFromDb(supabase, { includeHidden: true }),
+          getChatsFromDb(supabase, "elena_direct"),
+          getChatsFromDb(supabase, "newsroom_group"),
+        ]);
+      return jsonRes({
+        authenticated: true,
+        editionNumber: editions[0]?.editionNumber ?? 1,
+        directive,
+        hasEnvGeminiKey: Boolean(Deno.env.get("GEMINI_API_KEY")),
+        articles,
+        elenaMessages,
+        groupMessages,
+      });
+    }
+
     if (subPath === "/publisher/chat") {
       if (req.method === "GET") {
+        const headerKey = req.headers.get("x-publisher-key");
+        if (!checkPublisherAuth(headerKey)) {
+          return jsonRes(
+            { error: "Clave de Propietario (PUBLISHER_KEY) inválida." },
+            401
+          );
+        }
         const [elenaMessages, groupMessages] = await Promise.all([
           getChatsFromDb(supabase, "elena_direct"),
           getChatsFromDb(supabase, "newsroom_group"),

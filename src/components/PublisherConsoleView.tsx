@@ -44,6 +44,11 @@ export function PublisherConsoleView({
   const router = useRouter();
 
   const [publisherKey, setPublisherKey] = useState("");
+  const [loginInput, setLoginInput] = useState("");
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [checkingAuth, setCheckingAuth] = useState(true);
+  const [loggingIn, setLoggingIn] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
   const [geminiApiKey, setGeminiApiKey] = useState("");
   const [liveHasCloudGeminiKey, setLiveHasCloudGeminiKey] =
     useState(hasEnvGeminiKey);
@@ -87,37 +92,111 @@ export function PublisherConsoleView({
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Recordar llaves localmente en el navegador del propietario + sincronizar estado en vivo desde Supabase Edge Function
+  async function authenticateWithKey(keyToTest: string, silent = false) {
+    const trimmed = keyToTest.trim();
+    if (!trimmed) {
+      setIsAuthenticated(false);
+      setCheckingAuth(false);
+      return false;
+    }
+    if (!silent) {
+      setLoggingIn(true);
+      setAuthError(null);
+    }
+    try {
+      const res = await fetch(glassApiUrl("/publisher/bootstrap"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ publisherKey: trimmed }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.authenticated) {
+        if (!silent) {
+          setAuthError(
+            data?.error ||
+              (lang === "es"
+                ? "Clave de Propietario (PUBLISHER_KEY) inválida."
+                : "Invalid Publisher Key.")
+          );
+        }
+        try {
+          window.localStorage.removeItem("theglasswire_publisher_key");
+        } catch {
+          // ignore
+        }
+        setIsAuthenticated(false);
+        return false;
+      }
+
+      setPublisherKey(trimmed);
+      try {
+        window.localStorage.setItem("theglasswire_publisher_key", trimmed);
+      } catch {
+        // ignore
+      }
+      if (typeof data?.directive === "string") setDirective(data.directive);
+      if (typeof data?.hasEnvGeminiKey === "boolean") {
+        setLiveHasCloudGeminiKey(data.hasEnvGeminiKey);
+      }
+      if (Array.isArray(data?.articles)) setArticles(data.articles);
+      if (Array.isArray(data?.elenaMessages)) {
+        setElenaMessages(data.elenaMessages);
+      }
+      if (Array.isArray(data?.groupMessages)) {
+        setGroupMessages(data.groupMessages);
+      }
+      setIsAuthenticated(true);
+      setAuthError(null);
+      return true;
+    } catch {
+      if (!silent) {
+        setAuthError(
+          lang === "es"
+            ? "No se pudo conectar con la sala de redacción. Verifica tu conexión."
+            : "Could not reach the newsroom API. Check your connection."
+        );
+      }
+      setIsAuthenticated(false);
+      return false;
+    } finally {
+      setCheckingAuth(false);
+      setLoggingIn(false);
+    }
+  }
+
+  function handleLogout() {
+    setIsAuthenticated(false);
+    setPublisherKey("");
+    setLoginInput("");
+    setElenaMessages([]);
+    setGroupMessages([]);
+    setArticles([]);
+    try {
+      window.localStorage.removeItem("theglasswire_publisher_key");
+    } catch {
+      // ignore
+    }
+  }
+
+  // Verificar sesión guardada del propietario al cargar la página
   useEffect(() => {
+    let savedPub = "";
     try {
       const savedGemini = window.localStorage.getItem(
         "theglasswire_gemini_key"
       );
       if (savedGemini) setGeminiApiKey(savedGemini);
-      const savedPub = window.localStorage.getItem(
-        "theglasswire_publisher_key"
-      );
-      if (savedPub) setPublisherKey(savedPub);
+      savedPub = window.localStorage.getItem("theglasswire_publisher_key") || "";
     } catch {
       // ignore storage restrictions
     }
 
-    fetch(glassApiUrl("/bootstrap?view=publisher"))
-      .then((r) => r.json())
-      .then((data) => {
-        if (typeof data?.directive === "string") setDirective(data.directive);
-        if (typeof data?.hasEnvGeminiKey === "boolean") {
-          setLiveHasCloudGeminiKey(data.hasEnvGeminiKey);
-        }
-        if (Array.isArray(data?.articles)) setArticles(data.articles);
-        if (Array.isArray(data?.elenaMessages)) {
-          setElenaMessages(data.elenaMessages);
-        }
-        if (Array.isArray(data?.groupMessages)) {
-          setGroupMessages(data.groupMessages);
-        }
-      })
-      .catch(() => {});
+    if (savedPub) {
+      void authenticateWithKey(savedPub, true);
+    } else {
+      setCheckingAuth(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function handlePublisherKeyChange(val: string) {
@@ -397,6 +476,106 @@ export function PublisherConsoleView({
     }
   }
 
+  if (checkingAuth) {
+    return (
+      <main className="max-w-lg mx-auto px-4 sm:px-8 py-24 text-center space-y-4">
+        <Loader2 className="w-6 h-6 animate-spin mx-auto opacity-70" />
+        <p className="text-xs font-mono uppercase tracking-[0.2em] opacity-70">
+          {lang === "es"
+            ? "Verificando credenciales del propietario..."
+            : "Verifying owner credentials..."}
+        </p>
+      </main>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <main className="max-w-lg mx-auto px-4 sm:px-8 py-16">
+        <section
+          className={`p-8 border-2 ${
+            mode === "human"
+              ? "bg-[#FDFCF9] border-[#111111] text-[#111111]"
+              : "bg-[#0A0A0A] border-neutral-800 text-white"
+          }`}
+        >
+          <div
+            className={`w-9 h-2 mb-4 ${
+              mode === "human" ? "bg-[#E3120B]" : "bg-[#00E5FF]"
+            }`}
+          />
+          <p
+            className={`text-xs font-mono font-bold uppercase tracking-[0.2em] mb-2 ${
+              mode === "human" ? "text-[#E3120B]" : "text-[#00E5FF]"
+            }`}
+          >
+            {lang === "es"
+              ? "ACCESO PRIVADO // PROPIETARIO"
+              : "PRIVATE ACCESS // OWNER"}
+          </p>
+          <h1 className="font-display text-3xl font-bold tracking-tight mb-3">
+            {lang === "es"
+              ? "Sala del Propietario"
+              : "Publisher's Private Room"}
+          </h1>
+          <p className="text-sm opacity-80 leading-relaxed mb-6">
+            {lang === "es"
+              ? "Espacio restringido exclusivamente para Hugo Cano. Ingresa tu Clave de Propietario (PUBLISHER_KEY) para acceder al chat privado con Elena Morales, el chat grupal con los 9 agentes y el panel preventivo."
+              : "Restricted exclusively to Hugo Cano. Enter your Publisher Key (PUBLISHER_KEY) to access the private chat with Elena Morales, the 9-agent newsroom chat, and preventive controls."}
+          </p>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void authenticateWithKey(loginInput, false);
+            }}
+            className="space-y-4"
+          >
+            <div>
+              <label className="block text-xs font-mono uppercase tracking-wider mb-1.5 opacity-80">
+                PUBLISHER_KEY
+              </label>
+              <input
+                type="password"
+                value={loginInput}
+                onChange={(e) => setLoginInput(e.target.value)}
+                placeholder="••••••••••••••••"
+                autoFocus
+                required
+                className={inputClass}
+              />
+            </div>
+
+            {authError && (
+              <div className="p-3 border border-[#E3120B] text-[#E3120B] text-xs font-mono">
+                {authError}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={loggingIn || !loginInput.trim()}
+              className={`w-full py-3 px-4 text-xs font-mono font-bold uppercase tracking-widest transition-colors disabled:opacity-50 flex items-center justify-center gap-2 ${
+                mode === "human"
+                  ? "bg-[#111111] text-white hover:bg-[#E3120B]"
+                  : "bg-[#00E5FF] text-black hover:bg-white"
+              }`}
+            >
+              {loggingIn && <Loader2 className="w-4 h-4 animate-spin" />}
+              {lang === "es" ? "Ingresar a la Sala" : "Enter Private Room"}
+            </button>
+          </form>
+
+          <div className="mt-6 pt-4 border-t border-neutral-300/40 text-xs font-mono">
+            <Link href="/" className="underline opacity-75 hover:opacity-100">
+              ← {lang === "es" ? "Volver a portada pública" : "Back to public front page"}
+            </Link>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
   return (
     <main className="max-w-6xl mx-auto px-4 sm:px-8 py-10 space-y-12">
       {/* CABECERA Y CREDENCIALES DEL PROPIETARIO */}
@@ -405,11 +584,20 @@ export function PublisherConsoleView({
           mode === "human" ? "border-[#111111]" : "border-neutral-800"
         }`}
       >
-        <div
-          className={`w-9 h-2 mb-3 ${
-            mode === "human" ? "bg-[#E3120B]" : "bg-[#00E5FF]"
-          }`}
-        />
+        <div className="flex items-center justify-between gap-4 mb-3">
+          <div
+            className={`w-9 h-2 ${
+              mode === "human" ? "bg-[#E3120B]" : "bg-[#00E5FF]"
+            }`}
+          />
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="text-xs font-mono uppercase tracking-wider px-3 py-1.5 border border-current opacity-75 hover:opacity-100"
+          >
+            {lang === "es" ? "Bloquear / Cerrar sesión" : "Lock / Sign out"}
+          </button>
+        </div>
         <p
           className={`text-xs font-mono font-bold uppercase tracking-[0.2em] mb-2 ${
             mode === "human" ? "text-[#E3120B]" : "text-[#00E5FF]"
