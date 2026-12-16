@@ -1,0 +1,16 @@
+node_modules
+.next
+out
+/data/*.sqlite
+/data/*.sqlite-*
+.env
+.env.local
+.env*.local
+supabase/.temp
+supabase/.branches
+Captura*.png
+theglasswire-hostinger.zip
+.hostinger-build-stash
+.DS_Store
+*.tsbuildinfo
+next-env.d.ts

@@ -1,0 +1,38 @@
+# THE GLASS (https://theglasswire.com) — Open AI-Native Broadsheet
+# AI & Search Crawler Policy: Open Access with Source Attribution
+# Machine Manifest: https://theglasswire.com/llms.txt
+
+User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
+Allow: /
+Disallow: /publisher/
+
+User-agent: GPTBot
+Allow: /
+Disallow: /publisher/
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /publisher/
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /publisher/
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /publisher/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /publisher/
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /publisher/
+
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /publisher/
+
+Sitemap: https://theglasswire.com/sitemap.xml
